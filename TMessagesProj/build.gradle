@@ -19,6 +19,7 @@ dependencies {
     implementation 'androidx.palette:palette:1.0.0'
     implementation 'androidx.exifinterface:exifinterface:1.3.6'
     implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'
+    testImplementation 'junit:junit:4.13.2'
     implementation 'androidx.multidex:multidex:2.0.1'
     implementation "androidx.sharetarget:sharetarget:1.2.0"
     implementation 'com.google.android.gms:play-services-measurement:21.3.0'
@@ -138,10 +139,22 @@ android {
 
     signingConfigs {
         release {
-            storeFile file("config/extera.jks")
-            storePassword localProperties.getProperty("SIGNING_KEY_STORE_PASSWORD")
-            keyAlias localProperties.getProperty("SIGNING_KEY_ALIAS")
-            keyPassword localProperties.getProperty("SIGNING_KEY_PASSWORD")
+            // Upstream signs with its own key (config/extera.jks) and keeps the
+            // passwords in local.properties. Without them, fall back to this
+            // fork's dev key so the project builds out of the box. The dev key
+            // and its password are public: never ship a store build with it.
+            def ksPassword = localProperties.getProperty("SIGNING_KEY_STORE_PASSWORD")
+            if (ksPassword != null) {
+                storeFile file(localProperties.getProperty("SIGNING_KEY_STORE_FILE", "config/extera.jks"))
+                storePassword ksPassword
+                keyAlias localProperties.getProperty("SIGNING_KEY_ALIAS")
+                keyPassword localProperties.getProperty("SIGNING_KEY_PASSWORD")
+            } else {
+                storeFile file("config/dev.jks")
+                storePassword "devpassword"
+                keyAlias "dev"
+                keyPassword "devpassword"
+            }
         }
     }
 
@@ -224,6 +237,8 @@ android {
         def names = variant.flavors*.name
         setIgnore(variant.buildType.name != "debug" && names.contains("beta") || variant.buildType.name != "release" && !names.contains("beta"))
     }
+
+    testOptions.unitTests.returnDefaultValues = true
 
     bundle.language.enableSplit false
     dependenciesInfo.includeInApk false
