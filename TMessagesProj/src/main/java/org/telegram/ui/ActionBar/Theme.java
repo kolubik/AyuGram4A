@@ -2366,7 +2366,8 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name) || "Monet Dark".equals(name)) {
+            // Built-in themes have no file to inspect, so each must be listed here.
+            if ("Dark Blue".equals(name) || "Night".equals(name) || "Monet Dark".equals(name) || "OLED Ink".equals(name)) {
                 isDark = DARK;
             } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name) || "Monet Light".equals(name)) {
                 isDark = LIGHT;
@@ -4455,6 +4456,18 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
 
+        // This fork's design system: "OLED Ink" from the telegram-kinetic-client spec.
+        // Built from night.attheme (see assets/oled_ink.attheme); it has no accent options.
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "OLED Ink";
+        themeInfo.assetName = "oled_ink.attheme";
+        themeInfo.previewBackgroundColor = 0xff090B0E;
+        themeInfo.previewInColor = 0xff131720;
+        themeInfo.previewOutColor = 0xff2563EB;
+        themeInfo.sortIndex = 0;
+        themes.add(themeInfo);
+        themesDict.put("OLED Ink", themeInfo);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             themeInfo = new ThemeInfo();
             themeInfo.name = "Monet Light";
@@ -4748,10 +4761,13 @@ public class Theme {
         }
         if (applyingTheme == null) {
             // Fresh install, no theme chosen yet: open in this fork's design,
-            // the Night theme with the Indigo Night accent. Day stays the
-            // default light theme for the day/night switch.
-            final ThemeInfo night = themesDict.get("Night");
-            applyingTheme = night != null ? night : defaultTheme;
+            // OLED Ink. Day stays the default light theme for the day/night switch.
+            final ThemeInfo oled = themesDict.get("OLED Ink");
+            applyingTheme = oled != null ? oled : defaultTheme;
+            // The day/night switch should come back to OLED Ink, not Dark Blue.
+            if (oled != null && !preferences.contains("nighttheme")) {
+                currentNightTheme = oled;
+            }
         } else {
             currentDayTheme = applyingTheme;
         }
