@@ -191,6 +191,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int themePreviewRow;
     private int editThemeRow;
     private int createNewThemeRow;
+    private int aiDesignerRow;
     private int lastShadowRow;
     private int stickersRow;
     private int stickersInfoRow;
@@ -560,6 +561,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         themePreviewRow = -1;
         editThemeRow = -1;
         createNewThemeRow = -1;
+        aiDesignerRow = -1;
 
         appIconHeaderRow = -1;
         appIconSelectorRow = -1;
@@ -606,6 +608,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 editThemeRow = rowCount++;
             }
             createNewThemeRow = rowCount++;
+            aiDesignerRow = rowCount++;
             lastShadowRow = rowCount++;
         } else if (currentType == THEME_TYPE_BASIC) {
             textSizeHeaderRow = rowCount++;
@@ -1307,6 +1310,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 showDialog(dialog);
             } else if (position == scheduleUpdateLocationRow) {
                 updateSunTime(null, true);
+            } else if (position == aiDesignerRow) {
+                presentFragment(new AiDesignerActivity());
             } else if (position == createNewThemeRow) {
                 createNewTheme();
             } else if (position == editThemeRow) {
@@ -2381,7 +2386,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     } else if (position == createNewThemeRow) {
                         cell.setSubtitle(null);
                         cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
-                        cell.setTextAndIcon(LocaleController.getString("CreateNewTheme", R.string.CreateNewTheme), R.drawable.msg_colors, false);
+                        // A divider now, because the AI designer row follows.
+                        cell.setTextAndIcon(LocaleController.getString("CreateNewTheme", R.string.CreateNewTheme), R.drawable.msg_colors, aiDesignerRow >= 0);
+                    } else if (position == aiDesignerRow) {
+                        cell.setSubtitle(null);
+                        cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
+                        cell.setTextAndIcon("Design a theme with AI", R.drawable.msg_palette, false);
                     } else if (position == liteModeRow) {
                         cell.setColors(Theme.key_dialogIcon, Theme.key_windowBackgroundWhiteBlackText);
                         cell.setTextAndIcon(LocaleController.getString("LiteMode", R.string.LiteMode), R.drawable.msg2_animations, true);
@@ -2468,7 +2478,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_THEME_ACCENT_LIST;
             } else if (position == bubbleRadiusRow) {
                 return TYPE_BUBBLE_RADIUS;
-            } else if (position == backgroundRow || position == editThemeRow || position == createNewThemeRow ||
+            } else if (position == backgroundRow || position == editThemeRow || position == createNewThemeRow || position == aiDesignerRow ||
                         position == liteModeRow || position == stickersRow) {
                 return TYPE_TEXT_PREFERENCE;
             } else if (position == swipeGestureRow) {
