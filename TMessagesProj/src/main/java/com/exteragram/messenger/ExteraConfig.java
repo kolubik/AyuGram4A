@@ -260,8 +260,11 @@ public class ExteraConfig {
             channelToSave = preferences.getLong("channelToSave", 0);
             targetLanguage = preferences.getString("targetLanguage", (String) supportedLanguages[8]);
             voiceHintShowcases = preferences.getInt("voiceHintShowcases", 0);
-            useGoogleCrashlytics = preferences.getBoolean("useGoogleCrashlytics", BuildVars.isBetaApp());
-            useGoogleAnalytics = preferences.getBoolean("useGoogleAnalytics", BuildVars.isBetaApp());
+            // Off by default in this fork: google-services.json still points at the
+            // upstream AyuGram Firebase project, and a modified build should not
+            // report into someone else's project. Users can still opt in.
+            useGoogleCrashlytics = preferences.getBoolean("useGoogleCrashlytics", false);
+            useGoogleAnalytics = preferences.getBoolean("useGoogleAnalytics", false);
 
             configLoaded = true;
         }
