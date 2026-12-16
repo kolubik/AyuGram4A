@@ -3651,6 +3651,15 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
             private long lastTrackingAnimationTime;
             private float trackAnimationProgress;
             private float endTrackingX;
+            // Swipe-to-reply release physics (see the fork's motion spec).
+            private static final int REPLY_SETTLE_MS = 300;
+            private static final float REPLY_PROJECTION_MS = 150f; // projected = dx + velocity * 150 ms
+            private static final float REPLY_RUBBER = 0.25f;        // resistance past the free travel
+            private final android.view.animation.Interpolator replySettle =
+                    org.telegram.ui.Components.Motion.SHEET.interpolator(REPLY_SETTLE_MS);
+            private float lastSlideDx;
+            private long lastSlideTime;
+            private float slideVelocity; // px per ms, negative when moving left
             private boolean wasTrackingVibrate;
 
             private final float springMultiplier = 2000f;
@@ -4027,7 +4036,11 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                         startedTrackingY = (int) e.getY();
                     }
                 } else if (slidingView != null && e != null && e.getAction() == MotionEvent.ACTION_MOVE && e.getPointerId(0) == startedTrackingPointerId) {
-                    int dx = Math.max(AndroidUtilities.dp(-80), Math.min(0, (int) (e.getX() - startedTrackingX)));
+                    // Free travel to 72dp, then rubber-band resistance, capped at 96dp.
+                    int raw = Math.min(0, (int) (e.getX() - startedTrackingX));
+                    int free = AndroidUtilities.dp(72);
+                    int dx = raw < -free ? (int) (-free + (raw + free) * REPLY_RUBBER) : raw;
+                    dx = Math.max(AndroidUtilities.dp(-96), dx);
                     int dy = Math.abs((int) e.getY() - startedTrackingY);
                     if (getScrollState() == SCROLL_STATE_IDLE && maybeStartTrackingSlidingView && !startedTrackingSlidingView && dx <= -AndroidUtilities.getPixelsInCM(0.4f, true) && Math.abs(dx) / 3 > dy) {
                         MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
@@ -4052,6 +4065,14 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                         } else {
                             wasTrackingVibrate = false;
                         }
+                        long now = SystemClock.elapsedRealtime();
+                        if (lastSlideTime != 0 && now > lastSlideTime) {
+                            float v = (dx - lastSlideDx) / (now - lastSlideTime);
+                            // Smooth and clamp: touch samples are noisy.
+                            slideVelocity = Math.max(-5f, Math.min(5f, slideVelocity * 0.5f + v * 0.5f));
+                        }
+                        lastSlideDx = dx;
+                        lastSlideTime = now;
                         slidingView.setSlidingOffset(dx);
                         MessageObject messageObject = slidingView.getMessageObject();
                         if (messageObject.isRoundVideo() || messageObject.isVideo()) {
@@ -4061,7 +4082,13 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                         invalidate();
                     }
                 } else if (slidingView != null && (e == null || e.getPointerId(0) == startedTrackingPointerId && (e.getAction() == MotionEvent.ACTION_CANCEL || e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_POINTER_UP))) {
-                    if (e != null && e.getAction() != MotionEvent.ACTION_CANCEL && Math.abs(slidingView.getNonAnimationTranslationX(false)) >= AndroidUtilities.dp(50)) {
+                    // A finger held still before release carries no momentum.
+                    float velocity = SystemClock.elapsedRealtime() - lastSlideTime > 100 ? 0 : slideVelocity;
+                    float projected = slidingView.getNonAnimationTranslationX(false) + velocity * REPLY_PROJECTION_MS;
+                    lastSlideTime = 0;
+                    slideVelocity = 0;
+                    // Position or momentum: a short, sharp flick counts too.
+                    if (e != null && e.getAction() != MotionEvent.ACTION_CANCEL && Math.abs(projected) >= AndroidUtilities.dp(50)) {
                         showFieldPanelForReply(slidingView.getMessageObject());
                     }
                     endTrackingX = slidingView.getSlidingOffsetX();
@@ -4197,12 +4224,12 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                     if (!maybeStartTrackingSlidingView && !startedTrackingSlidingView && endTrackingX != 0 && translationX != 0) {
                         long newTime = System.currentTimeMillis();
                         long dt = newTime - lastTrackingAnimationTime;
-                        trackAnimationProgress += dt / 180.0f;
+                        trackAnimationProgress += dt / (float) REPLY_SETTLE_MS;
                         if (trackAnimationProgress > 1.0f) {
                             trackAnimationProgress = 1.0f;
                         }
                         lastTrackingAnimationTime = newTime;
-                        translationX = endTrackingX * (1.0f - AndroidUtilities.decelerateInterpolator.getInterpolation(trackAnimationProgress));
+                        translationX = endTrackingX * (1.0f - replySettle.getInterpolation(trackAnimationProgress));
                         if (translationX == 0) {
                             endTrackingX = 0;
                         }
