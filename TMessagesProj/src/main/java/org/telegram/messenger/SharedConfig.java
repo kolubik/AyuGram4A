@@ -198,7 +198,7 @@ public class SharedConfig {
     public static boolean useSystemEmoji;
     public static int fontSize = 16;
     public static boolean fontSizeIsDefault;
-    public static int bubbleRadius = 17;
+    public static int bubbleRadius = 18; // the design system's bubble radius
     public static int ivFontSize = 16;
     public static boolean proxyRotationEnabled;
     public static int proxyRotationTimeout;
@@ -489,7 +489,7 @@ public class SharedConfig {
             repeatMode = preferences.getInt("repeatMode", 0);
             fontSize = preferences.getInt("fons_size", AndroidUtilities.isTablet() ? 18 : 16);
             fontSizeIsDefault = !preferences.contains("fons_size");
-            bubbleRadius = preferences.getInt("bubbleRadius", 17);
+            bubbleRadius = preferences.getInt("bubbleRadius", 18);
             ivFontSize = preferences.getInt("iv_font_size", fontSize);
             allowBigEmoji = preferences.getBoolean("allowBigEmoji", true);
             useSystemEmoji = preferences.getBoolean("useSystemEmoji", false);

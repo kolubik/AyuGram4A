@@ -2899,6 +2899,8 @@ public class Theme {
     };
 
     public static int DEFALT_THEME_ACCENT_ID = 99;
+    // This fork's design system, the last accent option of the Night theme.
+    public static final int INDIGO_NIGHT_ACCENT_ID = 14;
     public static int selectedAutoNightType;
     public static boolean autoNightScheduleByLocation;
     public static float autoNightBrighnessThreshold;
@@ -4566,7 +4568,12 @@ public class Theme {
             for (ThemeInfo info : themesDict.values()) {
                 if (info.assetName != null && info.accentBaseColor != 0) {
                     String accents = themeConfig.getString("accents_" + info.assetName, null);
-                    info.currentAccentId = themeConfig.getInt("accent_current_" + info.assetName, info.firstAccentIsDefault ? DEFALT_THEME_ACCENT_ID : 0);
+                    int defaultAccent = info.firstAccentIsDefault ? DEFALT_THEME_ACCENT_ID : 0;
+                    if ("night.attheme".equals(info.assetName)) {
+                        // Until the user picks one, the dark theme wears Indigo Night.
+                        defaultAccent = INDIGO_NIGHT_ACCENT_ID;
+                    }
+                    info.currentAccentId = themeConfig.getInt("accent_current_" + info.assetName, defaultAccent);
                     ArrayList<ThemeAccent> newAccents = new ArrayList<>();
                     if (!TextUtils.isEmpty(accents)) {
                         try {
@@ -4740,7 +4747,11 @@ public class Theme {
             throw new RuntimeException(e);
         }
         if (applyingTheme == null) {
-            applyingTheme = defaultTheme;
+            // Fresh install, no theme chosen yet: open in this fork's design,
+            // the Night theme with the Indigo Night accent. Day stays the
+            // default light theme for the day/night switch.
+            final ThemeInfo night = themesDict.get("Night");
+            applyingTheme = night != null ? night : defaultTheme;
         } else {
             currentDayTheme = applyingTheme;
         }
