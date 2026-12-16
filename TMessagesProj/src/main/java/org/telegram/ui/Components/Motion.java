@@ -8,28 +8,21 @@ import androidx.dynamicanimation.animation.SpringForce;
 import org.telegram.messenger.ApplicationLoader;
 
 /**
- * The client's spring profiles, one source of truth for every animation.
+ * The client's spring presets, one source of truth for every animation.
  *
- * The same numbers drive the design prototype (as CSS linear() curves), so
- * motion on the device matches what was signed off. Each profile is a damped
- * spring: stiffness k, damping c, mass m. Android's SpringForce takes stiffness
- * per unit mass and a damping ratio, which {@link #force()} derives.
+ * The values are the motion tokens of the telegram-kinetic-client spec: each is
+ * a damped spring (stiffness k, damping c, mass m). Android's SpringForce takes
+ * stiffness per unit mass and a damping ratio, which {@link #force()} derives;
+ * fixed-length animators take {@link #interpolator(long)}.
  */
 public enum Motion {
 
-    /** Buttons, toggles, a new reaction chip: quick, a 6% overshoot. */
-    SNAPPY(350f, 22f, 0.8f),
-    /** Sheets, swipe-back, a bubble settling after a drag: weight, no wobble. */
-    SHEET(250f, 27f, 1f),
-    /** Reaction bar, message menu: a 5% overshoot that shows where it came from. */
-    SPATIAL(220f, 20f, 1f),
-    /**
-     * Chat list reflow (new message, items moving). Stiffer than SHEET so it
-     * settles inside the list animator's existing 250 ms: it reaches 90% of the
-     * way at 162 ms against the old curve's 175 ms, and stays within 0.5% from
-     * 249 ms, so list batching timing is unchanged.
-     */
-    LIST(420f, 36f, 1f);
+    /** Micro responses: sending a message, the reaction picker, context menus. No stray bounce. */
+    SNAPPY(450f, 32f, 0.8f),
+    /** Swipes, bottom sheets, a bubble returning after a drag: carries the finger's velocity. */
+    GESTURE(320f, 30f, 1f),
+    /** Shared layout changes: an avatar moving into the header, the composer changing height. */
+    MORPH(380f, 34f, 0.9f);
 
     public final float stiffness;
     public final float damping;
@@ -46,25 +39,19 @@ public enum Motion {
         return (float) (damping / (2.0 * Math.sqrt(stiffness * mass)));
     }
 
-    /** A SpringForce with this profile, for SpringAnimation. */
+    /** A SpringForce with this preset, for SpringAnimation. */
     public SpringForce force() {
         return new SpringForce()
                 .setStiffness(stiffness / mass)
                 .setDampingRatio(dampingRatio());
     }
 
-    /**
-     * An Interpolator tracing this spring over {@code durationMs}, for code that
-     * runs on a fixed-length animator (ValueAnimator, ViewPropertyAnimator).
-     */
+    /** An Interpolator tracing this spring over {@code durationMs}, for fixed-length animators. */
     public Interpolator interpolator(long durationMs) {
         return new SpringInterpolator(stiffness, damping, mass, durationMs);
     }
 
-    /**
-     * True when the user turned animations off in system settings. Callers swap
-     * movement for a short fade then.
-     */
+    /** True when the user turned animations off in system settings. */
     public static boolean reduceMotion() {
         try {
             return Settings.Global.getFloat(ApplicationLoader.applicationContext.getContentResolver(),

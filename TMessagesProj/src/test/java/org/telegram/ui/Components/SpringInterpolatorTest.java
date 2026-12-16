@@ -39,8 +39,8 @@ public class SpringInterpolatorTest {
     }
 
     @Test
-    public void listProfileKeepsPaceWithTheOldCurveIn250ms() {
-        final SpringInterpolator list = (SpringInterpolator) Motion.LIST.interpolator(250);
+    public void listMotionKeepsPaceWithTheOldCurveIn250ms() {
+        final SpringInterpolator list = (SpringInterpolator) Motion.SNAPPY.interpolator(250);
         // The old bezier reached 90% of the way at 175 ms (0.7 of 250 ms).
         assertTrue(list.getInterpolation(0.7f) >= 0.9f);
         // And barely overshoots, so list items do not wobble.
@@ -50,17 +50,36 @@ public class SpringInterpolatorTest {
     }
 
     @Test
-    public void dampingRatiosMatchTheDesignSpec() {
-        assertEquals(0.66, Motion.SNAPPY.dampingRatio(), 0.01);
-        assertEquals(0.85, Motion.SHEET.dampingRatio(), 0.01);
-        assertEquals(0.67, Motion.SPATIAL.dampingRatio(), 0.01);
-        assertEquals(0.88, Motion.LIST.dampingRatio(), 0.01);
+    public void presetsAreTheKineticSpecTokens() {
+        assertEquals(450f, Motion.SNAPPY.stiffness, 0f);
+        assertEquals(32f, Motion.SNAPPY.damping, 0f);
+        assertEquals(0.8f, Motion.SNAPPY.mass, 0f);
+        assertEquals(320f, Motion.GESTURE.stiffness, 0f);
+        assertEquals(30f, Motion.GESTURE.damping, 0f);
+        assertEquals(380f, Motion.MORPH.stiffness, 0f);
+        assertEquals(34f, Motion.MORPH.damping, 0f);
+        assertEquals(0.9f, Motion.MORPH.mass, 0f);
+    }
+
+    @Test
+    public void dampingRatiosAvoidStrayBounce() {
+        assertEquals(0.84, Motion.SNAPPY.dampingRatio(), 0.01);
+        assertEquals(0.84, Motion.GESTURE.dampingRatio(), 0.01);
+        assertEquals(0.92, Motion.MORPH.dampingRatio(), 0.01);
+        for (Motion p : Motion.values()) {
+            final SpringInterpolator s = new SpringInterpolator(p.stiffness, p.damping, p.mass, 2000);
+            double peak = 0;
+            for (double t = 0; t < 1.0; t += 0.001) {
+                peak = Math.max(peak, s.position(t));
+            }
+            assertTrue(p + " overshoots by " + (peak - 1), peak < 1.01);
+        }
     }
 
     @Test
     public void androidStiffnessIsPerUnitMass() {
-        assertEquals(437.5f, Motion.SNAPPY.force().getStiffness(), 0.01f);
-        assertEquals(250f, Motion.SHEET.force().getStiffness(), 0.01f);
+        assertEquals(562.5f, Motion.SNAPPY.force().getStiffness(), 0.01f);
+        assertEquals(320f, Motion.GESTURE.force().getStiffness(), 0.01f);
     }
 
     @Test

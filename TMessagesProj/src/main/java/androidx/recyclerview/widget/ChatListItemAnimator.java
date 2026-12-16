@@ -37,9 +37,9 @@ import java.util.List;
 public class ChatListItemAnimator extends DefaultItemAnimator {
 
     public static final long DEFAULT_DURATION = 250;
-    // A spring (Motion.LIST) in place of the old cubic-bezier: same 250 ms, a
+    // A spring (Motion.SNAPPY, the spec's preset for sending) in place of the old cubic-bezier: same 250 ms, a
     // physical deceleration. Shared by add, move and remove so the list stays in step.
-    public static final Interpolator DEFAULT_INTERPOLATOR = org.telegram.ui.Components.Motion.LIST.interpolator(DEFAULT_DURATION);
+    public static final Interpolator DEFAULT_INTERPOLATOR = org.telegram.ui.Components.Motion.SNAPPY.interpolator(DEFAULT_DURATION);
 
     private final ChatActivity activity;
     private final RecyclerListView recyclerListView;
