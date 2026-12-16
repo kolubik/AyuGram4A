@@ -299,7 +299,8 @@ public class ApplicationLoader extends Application {
 
         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
 
-        LauncherIconController.tryFixLauncherIconIfNeeded();
+        // Off the main thread: it makes several PackageManager IPC calls on every cold start.
+        Utilities.globalQueue.postRunnable(LauncherIconController::tryFixLauncherIconIfNeeded);
         ProxyRotationController.init();
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
